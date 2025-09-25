@@ -1,6 +1,30 @@
 import { cookies, draftMode } from 'next/headers';
 import { Suspense } from 'react';
 import { FormStatusLabel } from './FormStatus';
+import { Metadata } from 'next';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const draft = await draftMode();
+
+  const metaData = draft.isEnabled
+    ? await getDraftMetadata()
+    : await getProdMetadata();
+
+  return metaData;
+}
+
+async function getDraftMetadata() {
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  const random = Math.random() * 100;
+  return { title: `Draft title: ${Math.floor(random)}` };
+}
+
+async function getProdMetadata() {
+  'use cache';
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  const random = Math.random() * 100;
+  return { title: `Prod title: ${Math.floor(random)}` };
+}
 
 async function toggleDraftMode() {
   'use server';
