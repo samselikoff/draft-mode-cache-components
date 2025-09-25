@@ -1,3 +1,4 @@
+import { unstable_cacheTag as cacheTag, revalidateTag } from 'next/cache';
 import { cookies, draftMode } from 'next/headers';
 import { Suspense } from 'react';
 import { FormStatusLabel } from './FormStatus';
@@ -38,6 +39,11 @@ async function toggleDraftMode() {
   }
 }
 
+async function revalidate() {
+  'use server';
+  revalidateTag('random-number');
+}
+
 export default async function Home() {
   const isDraftMode = (await draftMode()).isEnabled;
 
@@ -54,8 +60,20 @@ export default async function Home() {
       </div>
 
       <Suspense fallback="Loading live data...">
-        {isDraftMode ? <DynamicRSC /> : <CachedRSC />}
+        {isDraftMode ? (
+          <DynamicRSC>
+            <CachedRSC />
+          </DynamicRSC>
+        ) : (
+          <CachedRSC />
+        )}
       </Suspense>
+
+      <form action={revalidate}>
+        <button className="bg-blue-500 text-white px-2 py-1 rounded font-medium">
+          <FormStatusLabel idle="Revalidate" pending="Revalidating..." />
+        </button>
+      </form>
     </main>
   );
 }
@@ -66,18 +84,17 @@ async function CachedRSC() {
   await new Promise((resolve) => setTimeout(resolve, 1_000));
   const random = Math.random();
 
+  cacheTag('random-number');
+
   return <p>Random number: {random}</p>;
 }
 
-async function DynamicRSC() {
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
-  const random = Math.random();
-
+async function DynamicRSC({ children }: { children: React.ReactNode }) {
   const jar = await cookies();
 
   return (
     <div>
-      <p>Random number: {random}</p>
+      {children}
       <p>First cookie:</p>
       <pre>{JSON.stringify(jar.getAll()[0], null, 2)}</pre>
     </div>
